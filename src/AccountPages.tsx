@@ -540,6 +540,7 @@ export function AdminPage() {
         <div><dt>Temps à l’oral</dt><dd>{duration(stats.voice_seconds)}</dd></div>
         <div><dt>Mots enregistrés</dt><dd>{stats.words}</dd></div>
       </dl>
+      {tg && <Broadcast recipients={tg.users} />}
       <article className="app-panel">
         <h2>Nouveaux utilisateurs sur 14 jours</h2>
         <p className="admin-legend"><span className="web" /> Web <span className="tg" /> Telegram</p>
@@ -594,4 +595,35 @@ export function AdminPage() {
       </article>}
     </>}
   </section>
+}
+
+// Message à tous les utilisateurs Telegram, envoyé par le bot avec notification
+function Broadcast({ recipients }: { recipients: number }) {
+  const [text, setText] = useState('')
+  const [state, setState] = useState<'idle' | 'sending'>('idle')
+  const [result, setResult] = useState<{ total: number; sent: number; blocked: number; failed: number } | null>(null)
+  const [error, setError] = useState('')
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!text.trim() || state === 'sending') return
+    if (!window.confirm(`Envoyer ce message à ${recipients} utilisateur(s) Telegram ? Ils recevront une notification.`)) return
+    setState('sending'); setError(''); setResult(null)
+    try { setResult(await accountApi('broadcast', { text, confirm: recipients })) }
+    catch (reason) { setError(errorMessage(reason)) }
+    finally { setState('idle') }
+  }
+  return <article className="app-panel admin-broadcast">
+    <h2>Message à tous les utilisateurs Telegram</h2>
+    <p className="admin-note">Envoyé par le bot à {recipients} utilisateur(s), avec une notification. Écris <code>{'{prénom}'}</code> pour insérer le prénom de chacun. Les boutons « 💬 Parler avec Nova » et « 🎚️ Changer de niveau » sont ajoutés sous le message.</p>
+    <form onSubmit={send}>
+      <label htmlFor="broadcast-text" className="sr-only">Message</label>
+      <textarea id="broadcast-text" rows={8} maxLength={3500} value={text} onChange={event => setText(event.target.value)} placeholder="👋 Salut {prénom} ! …" />
+      <div className="admin-broadcast-foot">
+        <small>{text.length} / 3 500</small>
+        <button type="submit" className="button" disabled={!text.trim() || state === 'sending'}>{state === 'sending' ? 'Envoi en cours…' : `Envoyer à ${recipients} utilisateur(s)`}</button>
+      </div>
+    </form>
+    {error && <p role="alert" className="practice-error">{error}</p>}
+    {result && <p role="status" className="admin-result">✅ {result.sent} message(s) envoyé(s) sur {result.total}{result.blocked ? ` · ${result.blocked} utilisateur(s) ont bloqué le bot ou supprimé la conversation` : ''}{result.failed ? ` · ${result.failed} échec(s)` : ''}.</p>}
+  </article>
 }

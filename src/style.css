@@ -484,3 +484,12 @@ h3 { font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1.
 .wa-clue { color: #667781; font-size: 13px; font-style: italic; }
 .wa-own-play { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px; border-radius: 12px; background: #c9f2d9; color: #10654a; font-size: 12px; font-weight: 700; }
 .wa-own-play:disabled { opacity: .6; }
+
+/* Admin : message à tous les utilisateurs Telegram */
+.admin-broadcast textarea { width: 100%; margin-top: 12px; padding: 14px 16px; border: 2px solid #dfe2ea; border-radius: 14px; font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; background: #fff; }
+.admin-broadcast textarea:focus { outline: none; border-color: #274cee; }
+.admin-broadcast .admin-note { margin-top: 6px; color: #424c65; font-size: 14px; line-height: 1.5; }
+.admin-broadcast code { padding: 1px 6px; border-radius: 6px; background: #e9edfc; color: #274cee; font-size: 13px; }
+.admin-broadcast-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+.admin-broadcast-foot small { color: #667781; }
+.admin-result { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #dcf4e5; color: #10654a; font-weight: 600; }
