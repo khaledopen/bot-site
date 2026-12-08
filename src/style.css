@@ -493,3 +493,5 @@ h3 { font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1.
 .admin-broadcast-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
 .admin-broadcast-foot small { color: #667781; }
 .admin-result { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #dcf4e5; color: #10654a; font-weight: 600; }
+.admin-subject { width: 100%; margin-top: 12px; padding: 12px 16px; border: 2px solid #dfe2ea; border-radius: 14px; font: inherit; font-size: 15px; background: #fff; }
+.admin-subject:focus { outline: none; border-color: #274cee; }

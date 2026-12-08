@@ -483,6 +483,7 @@ type AdminStats = {
   users: number; onboarded: number; new_today: number; new_week: number; new_month: number
   active_today: number; active_week: number; messages: number; voice_messages: number; voice_seconds: number
   words: number; telegram: TelegramStats | null
+  email_recipients?: number; email_ready?: boolean
   signups: { day: string; users: number }[]
   latest: { email: string; created_at: string; level: string | null; messages: number; last_active: string | null }[]
 }
@@ -541,6 +542,7 @@ export function AdminPage() {
         <div><dt>Mots enregistrés</dt><dd>{stats.words}</dd></div>
       </dl>
       {tg && <Broadcast recipients={tg.users} />}
+      <EmailBroadcast recipients={stats.email_recipients ?? 0} ready={!!stats.email_ready} />
       <article className="app-panel">
         <h2>Nouveaux utilisateurs sur 14 jours</h2>
         <p className="admin-legend"><span className="web" /> Web <span className="tg" /> Telegram</p>
@@ -625,5 +627,40 @@ function Broadcast({ recipients }: { recipients: number }) {
     </form>
     {error && <p role="alert" className="practice-error">{error}</p>}
     {result && <p role="status" className="admin-result">✅ {result.sent} message(s) envoyé(s) sur {result.total}{result.blocked ? ` · ${result.blocked} utilisateur(s) ont bloqué le bot ou supprimé la conversation` : ''}{result.failed ? ` · ${result.failed} échec(s)` : ''}.</p>}
+  </article>
+}
+
+// E-mail à tous les inscrits du site (les désinscrits sont exclus)
+function EmailBroadcast({ recipients, ready }: { recipients: number; ready: boolean }) {
+  const [subject, setSubject] = useState('')
+  const [text, setText] = useState('')
+  const [state, setState] = useState<'idle' | 'sending'>('idle')
+  const [result, setResult] = useState<{ total: number; sent: number; failed: number; stopped: string } | null>(null)
+  const [error, setError] = useState('')
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!subject.trim() || !text.trim() || state === 'sending') return
+    if (!window.confirm(`Envoyer cet e-mail à ${recipients} inscrit(s) du site ?`)) return
+    setState('sending'); setError(''); setResult(null)
+    try { setResult(await accountApi('broadcast-email', { subject, text, confirm: recipients })) }
+    catch (reason) { setError(errorMessage(reason)) }
+    finally { setState('idle') }
+  }
+  return <article className="app-panel admin-broadcast">
+    <h2>E-mail à tous les inscrits du site</h2>
+    <p className="admin-note">Envoyé par e-mail à {recipients} inscrit(s), avec un bouton « 💬 Parler avec Nova » et un lien de désinscription. Les personnes désinscrites ne le reçoivent pas.</p>
+    {!ready && <p className="practice-error">L’envoi d’e-mails n’est pas encore configuré : ajoute BREVO_API_KEY et BREVO_SENDER_EMAIL dans les variables du service Render.</p>}
+    <form onSubmit={send}>
+      <label htmlFor="mail-subject" className="sr-only">Objet</label>
+      <input id="mail-subject" className="admin-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="Objet : Nova t’attend pour pratiquer 🇬🇧" />
+      <label htmlFor="mail-text" className="sr-only">Message</label>
+      <textarea id="mail-text" rows={7} maxLength={3500} value={text} onChange={event => setText(event.target.value)} placeholder="👋 Salut ! …" />
+      <div className="admin-broadcast-foot">
+        <small>{text.length} / 3 500</small>
+        <button type="submit" className="button" disabled={!ready || !recipients || !subject.trim() || !text.trim() || state === 'sending'}>{state === 'sending' ? 'Envoi en cours…' : `Envoyer à ${recipients} inscrit(s)`}</button>
+      </div>
+    </form>
+    {error && <p role="alert" className="practice-error">{error}</p>}
+    {result && <p role="status" className="admin-result">✅ {result.sent} e-mail(s) envoyé(s) sur {result.total}{result.failed ? ` · ${result.failed} échec(s)` : ''}{result.stopped ? ` · Arrêt : ${result.stopped}` : ''}.</p>}
   </article>
 }
