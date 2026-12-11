@@ -543,6 +543,7 @@ export function AdminPage() {
       </dl>
       {tg && <Broadcast recipients={tg.users} />}
       <EmailBroadcast recipients={stats.email_recipients ?? 0} ready={!!stats.email_ready} />
+      <EmailOne ready={!!stats.email_ready} />
       <article className="app-panel">
         <h2>Nouveaux utilisateurs sur 14 jours</h2>
         <p className="admin-legend"><span className="web" /> Web <span className="tg" /> Telegram</p>
@@ -662,5 +663,43 @@ function EmailBroadcast({ recipients, ready }: { recipients: number; ready: bool
     </form>
     {error && <p role="alert" className="practice-error">{error}</p>}
     {result && <p role="status" className="admin-result">✅ {result.sent} e-mail(s) envoyé(s) sur {result.total}{result.failed ? ` · ${result.failed} échec(s)` : ''}{result.stopped ? ` · Arrêt : ${result.stopped}` : ''}.</p>}
+  </article>
+}
+
+// E-mail personnel à un inscrit précis (anniversaire, message de suivi…)
+function EmailOne({ ready }: { ready: boolean }) {
+  const [email, setEmail] = useState('')
+  const [subject, setSubject] = useState('')
+  const [text, setText] = useState('')
+  const [state, setState] = useState<'idle' | 'sending'>('idle')
+  const [done, setDone] = useState('')
+  const [error, setError] = useState('')
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!email.trim() || !subject.trim() || !text.trim() || state === 'sending') return
+    if (!window.confirm(`Envoyer cet e-mail à ${email.trim()} ?`)) return
+    setState('sending'); setError(''); setDone('')
+    try { await accountApi('email-one', { email, subject, text }); setDone(`✅ E-mail envoyé à ${email.trim()}.`) }
+    catch (reason) { setError(errorMessage(reason)) }
+    finally { setState('idle') }
+  }
+  return <article className="app-panel admin-broadcast">
+    <h2>E-mail à un inscrit</h2>
+    <p className="admin-note">Un message personnel envoyé à une seule personne inscrite sur le site, avec le bouton « 💬 Parler avec Nova ».</p>
+    {!ready && <p className="practice-error">L’envoi d’e-mails n’est pas encore configuré : ajoute BREVO_API_KEY et BREVO_SENDER_EMAIL dans les variables du service Render.</p>}
+    <form onSubmit={send}>
+      <label htmlFor="one-email" className="sr-only">Adresse e-mail</label>
+      <input id="one-email" type="email" className="admin-subject" value={email} onChange={event => setEmail(event.target.value)} placeholder="Adresse e-mail de l’inscrit" />
+      <label htmlFor="one-subject" className="sr-only">Objet</label>
+      <input id="one-subject" className="admin-subject" maxLength={120} value={subject} onChange={event => setSubject(event.target.value)} placeholder="Objet" />
+      <label htmlFor="one-text" className="sr-only">Message</label>
+      <textarea id="one-text" rows={7} maxLength={3500} value={text} onChange={event => setText(event.target.value)} placeholder="Ton message…" />
+      <div className="admin-broadcast-foot">
+        <small>{text.length} / 3 500</small>
+        <button type="submit" className="button" disabled={!ready || !email.trim() || !subject.trim() || !text.trim() || state === 'sending'}>{state === 'sending' ? 'Envoi…' : 'Envoyer'}</button>
+      </div>
+    </form>
+    {error && <p role="alert" className="practice-error">{error}</p>}
+    {done && <p role="status" className="admin-result">{done}</p>}
   </article>
 }
